@@ -1,0 +1,7 @@
+Mechanical metronome recording by Joseph SARDIN, BigSoundBank / LaSonothèque.
+Recording 0468, released under CC0 1.0.
+https://bigsoundbank.com/metronome-a-120bpm-s0468.html
+https://creativecommons.org/publicdomain/zero/1.0/
+
+metronome.wav contains one trimmed, normalized click from that recording.
+The mod uses different pitches and levels of that click for strong, secondary, and weak beats.

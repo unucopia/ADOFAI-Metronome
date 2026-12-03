@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <FindDependenciesOfExternallyResolvedReferences>false</FindDependenciesOfExternallyResolvedReferences>
+    <AdofaiGamePath Condition="'$(AdofaiGamePath)' == ''">$(ADOFAI_GAME_PATH)</AdofaiGamePath>
+    <ManagedDir>$(AdofaiGamePath)/A Dance of Fire and Ice_Data/Managed</ManagedDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <Reference>
+      <Private>false</Private>
+    </Reference>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <GameAssembly Include="Assembly-CSharp;Assembly-CSharp-firstpass;RDTools;DOTween;Unity.TextMeshPro;UnityEngine;UnityEngine.CoreModule;UnityEngine.IMGUIModule;UnityEngine.InputLegacyModule;UnityEngine.TextRenderingModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.AudioModule;UnityEngine.ParticleSystemModule;UnityEngine.ImageConversionModule" />
+    <Reference Include="@(GameAssembly)">
+      <HintPath>$(ManagedDir)/%(Identity).dll</HintPath>
+      <ExternallyResolved>true</ExternallyResolved>
+    </Reference>
+    <Reference Include="0Harmony;UnityModManager">
+      <HintPath>$(ManagedDir)/UnityModManager/%(Identity).dll</HintPath>
+      <ExternallyResolved>true</ExternallyResolved>
+    </Reference>
+  </ItemGroup>
+  <Target Name="CheckGamePath" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(ManagedDir)/Assembly-CSharp.dll')" Text="Set ADOFAI_GAME_PATH to the A Dance of Fire and Ice installation folder." />
+    <Error Condition="!Exists('$(ManagedDir)/UnityModManager/UnityModManager.dll')" Text="Install Unity Mod Manager in the game folder used to build Metronome." />
+  </Target>
+</Project>
