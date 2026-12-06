@@ -9,7 +9,7 @@ Added a metronome and rhythm-enhancement optimizations to A Dance of Fire and Ic
 - **倒计时变色?** 在轨道虚影变速时倒计时变色，用于解决倒计时在紧绷的游戏中无法被精准读取的问题。
 - **变速节拍提示**在轨道虚影变速时，开启节拍器。
 - **节拍器**可设置 BPM、拍号和手动偏移。BPM 留空时使用谱面初始 BPM，音量最高可调到 400%。
-- **bpm跟随?** 开启后按谱面变速事件计算 BPM。倍率会依次累乘，直接设置 BPM 的事件会建立新的基准。
+- **bpm跟随?** 节拍器bpm适应基础bpm与倍频器。
 
 
 ## 安装
