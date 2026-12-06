@@ -24,9 +24,11 @@ namespace Metronome
         private RectTransform popup;
         private RectTransform panel;
         private TMP_InputField bpmField;
+        private TMP_InputField offsetField;
         private TMP_Text title;
         private TMP_Text meterLabel;
         private TMP_Text bpmLabel;
+        private TMP_Text offsetLabel;
         private TMP_Text numerator;
         private TMP_Text denominator;
         private TMP_Text slash;
@@ -66,12 +68,13 @@ namespace Metronome
             if (popup == null || !popup.gameObject.activeSelf)
                 return;
             if (!canConfigure || editor.popupBlocker.gameObject.activeSelf ||
-                (Input.GetKeyDown(KeyCode.Escape) && !bpmField.isFocused))
+                (Input.GetKeyDown(KeyCode.Escape) && !bpmField.isFocused && !offsetField.isFocused))
             {
                 ClosePanel();
                 return;
             }
-            if (panelLanguage != Settings.Language)
+            bool canEditBpm = !Settings.MetronomeFollowBpm;
+            if (panelLanguage != Settings.Language || bpmField.interactable != canEditBpm)
                 RefreshPanelLanguage();
             PositionPanel();
         }
@@ -152,7 +155,7 @@ namespace Metronome
             if (popup == null)
                 CreatePanel();
             RefreshPanelLanguage();
-            SetBpmText();
+            SetOffsetText();
             accentToggle.SetIsOnWithoutNotify(Settings.MetronomeAccents);
             accentMark.SetActive(Settings.MetronomeAccents);
             PositionPanel();
@@ -200,11 +203,16 @@ namespace Metronome
             title = NewLabel("Title", panel, 20, Color.white);
             meterLabel = NewLabel("Time signature label", panel, 16, Color.white);
             bpmLabel = NewLabel("BPM label", panel, 16, Color.white);
+            offsetLabel = NewLabel("Offset label", panel, 16, Color.white);
             numerator = NewMeterButton("Numerator", () => ChangeNumerator(1), () => ChangeNumerator(-1));
             denominator = NewMeterButton("Denominator", () => ChangeDenominator(1), () => ChangeDenominator(-1));
             slash = NewLabel("Meter separator", panel, 17, Color.white, TextAlignmentOptions.Center);
             slash.text = "/";
-            CreateBpmInput();
+            bpmField = NewNumberInput("Metronome BPM", 10, ApplyBpm);
+            bpmPlaceholder = NewLabel("Default value", bpmField.textViewport, 16, new Color(0.34f, 0.34f, 0.34f), TextAlignmentOptions.Center);
+            Stretch(bpmPlaceholder.rectTransform);
+            bpmField.placeholder = bpmPlaceholder;
+            offsetField = NewNumberInput("Metronome offset", 11, ApplyOffset);
             CreateAccentOption();
         }
 
@@ -236,9 +244,9 @@ namespace Metronome
             return number;
         }
 
-        private void CreateBpmInput()
+        private TMP_InputField NewNumberInput(string name, int maxLength, Action<string> onEndEdit)
         {
-            Image background = NewImage("Metronome BPM", panel, Color.white);
+            Image background = NewImage(name, panel, Color.white);
             CopyImage(editor.buttonNew.image, background);
             var viewport = new GameObject("Text viewport", typeof(RectTransform), typeof(RectMask2D));
             var area = (RectTransform)viewport.transform;
@@ -246,20 +254,18 @@ namespace Metronome
             Stretch(area);
             area.offsetMin = new Vector2(5, 0);
             area.offsetMax = new Vector2(-5, 0);
-            TMP_Text value = NewLabel("BPM value", area, 16, Color.black, TextAlignmentOptions.Center);
-            bpmPlaceholder = NewLabel("Default value", area, 16, new Color(0.34f, 0.34f, 0.34f), TextAlignmentOptions.Center);
+            TMP_Text value = NewLabel("Value", area, 16, Color.black, TextAlignmentOptions.Center);
             Stretch(value.rectTransform);
-            Stretch(bpmPlaceholder.rectTransform);
 
-            bpmField = background.gameObject.AddComponent<TMP_InputField>();
-            bpmField.textViewport = area;
-            bpmField.targetGraphic = background;
-            bpmField.textComponent = value;
-            bpmField.placeholder = bpmPlaceholder;
-            bpmField.lineType = TMP_InputField.LineType.SingleLine;
-            bpmField.contentType = TMP_InputField.ContentType.Standard;
-            bpmField.characterLimit = 10;
-            bpmField.onEndEdit.AddListener(ApplyBpm);
+            var field = background.gameObject.AddComponent<TMP_InputField>();
+            field.textViewport = area;
+            field.targetGraphic = background;
+            field.textComponent = value;
+            field.lineType = TMP_InputField.LineType.SingleLine;
+            field.contentType = TMP_InputField.ContentType.Standard;
+            field.characterLimit = maxLength;
+            field.onEndEdit.AddListener(onEndEdit.Invoke);
+            return field;
         }
 
         private void CreateAccentOption()
@@ -308,13 +314,16 @@ namespace Metronome
         {
             panelLanguage = Settings.Language;
             TMP_FontAsset font = panelLanguage == PracticeLanguage.English ? latinFont : chineseFont;
-            title.font = meterLabel.font = bpmPlaceholder.font = accentLabel.font = font ?? latinFont;
+            title.font = meterLabel.font = offsetLabel.font = bpmPlaceholder.font = accentLabel.font = font ?? latinFont;
             title.text = Label("节拍器", "Metronome");
             meterLabel.text = Label("拍号", "Time signature");
             bpmLabel.text = "BPM";
-            bpmPlaceholder.text = Label("默认", "Default");
+            bpmField.interactable = !Settings.MetronomeFollowBpm;
+            bpmPlaceholder.text = Settings.MetronomeFollowBpm ? Label("谱面", "Chart") : Label("默认", "Default");
+            SetBpmText();
+            offsetLabel.text = Label("偏移值 (ms)", "Offset (ms)");
             accentLabel.text = Label("启用强拍提示", "Enable beat accents");
-            float left = Mathf.Ceil(Mathf.Max(meterLabel.preferredWidth, bpmLabel.preferredWidth));
+            float left = Mathf.Ceil(Mathf.Max(meterLabel.preferredWidth, bpmLabel.preferredWidth, offsetLabel.preferredWidth));
             float meterWidth = Mathf.Ceil(numerator.GetPreferredValues("32").x) + 15;
             float slashWidth = Mathf.Ceil(slash.preferredWidth) + 9;
             const float padding = 14;
@@ -323,7 +332,7 @@ namespace Metronome
             float accentWidth = Mathf.Ceil(accentLabel.preferredWidth);
             float panelWidth = Mathf.Max(inputLeft + inputWidth + padding, Mathf.Ceil(title.preferredWidth) + padding * 2,
                 accentWidth + 24 + padding * 2);
-            panel.sizeDelta = new Vector2(panelWidth, 149);
+            panel.sizeDelta = new Vector2(panelWidth, 183);
 
             Place(title.rectTransform, padding, 9, panelWidth - padding * 2, 25);
             Place(meterLabel.rectTransform, padding, 44, left, 25);
@@ -332,7 +341,9 @@ namespace Metronome
             Place((RectTransform)denominator.transform.parent, inputLeft + meterWidth + slashWidth, 44, meterWidth, 25);
             Place(bpmLabel.rectTransform, padding, 78, left, 25);
             Place((RectTransform)bpmField.transform, inputLeft, 78, inputWidth, 25);
-            Place((RectTransform)accentToggle.transform, padding, 112, accentWidth + 24, 25);
+            Place(offsetLabel.rectTransform, padding, 112, left, 25);
+            Place((RectTransform)offsetField.transform, inputLeft, 112, inputWidth, 25);
+            Place((RectTransform)accentToggle.transform, padding, 146, accentWidth + 24, 25);
             Place(accentLabel.rectTransform, 24, 0, accentWidth + 1, 25);
             UpdateMeter();
         }
@@ -372,8 +383,23 @@ namespace Metronome
             Save();
         }
 
-        private void SetBpmText() => bpmField.SetTextWithoutNotify(Settings.MetronomeBpm > 0
+        private void SetBpmText() => bpmField.SetTextWithoutNotify(!Settings.MetronomeFollowBpm && Settings.MetronomeBpm > 0
             ? Settings.MetronomeBpm.ToString("0.########", CultureInfo.InvariantCulture) : "");
+
+        private void ApplyOffset(string text)
+        {
+            string input = text.Trim();
+            if (input.Length == 0)
+                Settings.MetronomeOffsetMs = 0;
+            else if (int.TryParse(input, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int offset))
+                Settings.MetronomeOffsetMs = offset;
+            else
+                editor.ShowNotification(Label("请输入整数毫秒值", "Enter a whole number of milliseconds"));
+            SetOffsetText();
+            Save();
+        }
+
+        private void SetOffsetText() => offsetField.SetTextWithoutNotify(Settings.MetronomeOffsetMs.ToString(CultureInfo.InvariantCulture));
 
         private void PositionPanel()
         {
@@ -390,6 +416,8 @@ namespace Metronome
                 return;
             if (bpmField.isFocused)
                 bpmField.DeactivateInputField();
+            if (offsetField.isFocused)
+                offsetField.DeactivateInputField();
             popup.gameObject.SetActive(false);
         }
 

@@ -19,7 +19,7 @@ namespace Metronome
 
     public sealed class PracticeSettings : UnityModManager.ModSettings
     {
-        internal const float MaxMetronomeVolume = 2f;
+        internal const float MaxMetronomeVolume = 4f;
         public PracticeLanguage Language;
         public bool GhostEnabled;
         public float LeadBeats = 1f;
@@ -46,6 +46,8 @@ namespace Metronome
         public int MeterNumerator = 4;
         public int MeterDenominator = 4;
         public double MetronomeBpm;
+        public int MetronomeOffsetMs;
+        public bool MetronomeFollowBpm;
 
         internal static readonly int[] Denominators = { 1, 2, 4, 8, 16, 32 };
         internal Color CountdownColor => Color.HSVToRGB(Hue, Saturation, Value);

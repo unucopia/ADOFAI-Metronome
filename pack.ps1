@@ -28,6 +28,7 @@ $destination = New-Item -ItemType Directory -Force -Path $OutputDirectory
 $zipPath = Join-Path $destination.FullName "Metronome-v$($info.Version).zip"
 $entries = [ordered]@{
     'Metronome/Info.json' = $infoPath
+    'Metronome/LICENSE' = Join-Path $PSScriptRoot 'LICENSE'
     'Metronome/Metronome.dll' = $assembly
     'Metronome/Assets/metronome.wav' = Join-Path $PSScriptRoot 'Assets\metronome.wav'
     'Metronome/Assets/metronome-icon.png' = Join-Path $PSScriptRoot 'Assets\metronome-icon.png'

@@ -45,6 +45,7 @@ namespace Metronome
             settings.TempoBeatCue = Toggle(settings.TempoBeatCue, Label("变速节拍提示", "Tempo change beat cue"));
             settings.LowCbpmOnly = Toggle(settings.LowCbpmOnly,
                 Label("CBPM 小于等于初始 BPM 时启用节拍器", "Only play the metronome when CBPM is at or below the initial BPM"));
+            settings.MetronomeFollowBpm = Toggle(settings.MetronomeFollowBpm, Label("bpm跟随?", "Follow chart BPM?"));
         }
 
         private void DrawGhostOptions(PracticeSettings settings)

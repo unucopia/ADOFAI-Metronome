@@ -57,7 +57,7 @@ namespace Metronome
                 (editor != null && !editor.playMode) || ADOBase.isCLS || ADOBase.isFreeroamScene ||
                 (!onTrack && !(Settings.GhostEnabled && state == States.Won)) ||
                 (!controller.gameworld && (controller.currFloor == null || !controller.currFloor.freeroam)) ||
-                !(conductor.song.pitch > 0) || conductor.dspTimeSong <= 0)
+                !(conductor.song.pitch > 0) || conductor.dspTimeSong == 0)
             {
                 StopPlayback();
                 return;

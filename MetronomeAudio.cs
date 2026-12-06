@@ -21,6 +21,8 @@ namespace Metronome
         private double origin;
         private double pitch;
         private double bpm;
+        private double tempoTimeOffset;
+        private bool followBpm;
         private int denominator;
         private bool accents;
         private float volume;
@@ -51,42 +53,52 @@ namespace Metronome
 
             double clock = AudioSettings.dspTime;
             double songPitch = conductor.song.pitch;
-            double selectedBpm = settings.MetronomeBpm > 0 ? settings.MetronomeBpm : chart.InitialBpm;
-            if (conductor.dspTimeSong <= 0 || !(songPitch > 0))
+            bool followChart = settings.MetronomeFollowBpm;
+            double selectedBpm = !followChart && settings.MetronomeBpm > 0 ? settings.MetronomeBpm : chart.InitialBpm;
+            if (conductor.dspTimeSong == 0 || !(songPitch > 0))
             {
                 Stop();
                 return;
             }
             // The audio start moves past the count-in only on charts with a separate countdown.
             double separateCountIn = conductor.separateCountdownTime ? conductor.adjustedCountdownTicks * conductor.crotchetAtStart : 0;
-            if (chart != lastChart || Math.Abs(chartOrigin - origin) > 0.00001 || songPitch != pitch ||
+            double beatOrigin = conductor.dspTimeSong + settings.MetronomeOffsetMs / 1000.0;
+            // Locate chart changes on the song clock before applying the player's manual offset.
+            double chartToSongTime = followChart ? (chartOrigin - conductor.dspTimeSong) * songPitch : 0;
+            if (chart != lastChart || Math.Abs(beatOrigin - origin) > ChartTimeline.TimeEpsilon || songPitch != pitch ||
+                followChart != followBpm || Math.Abs(chartToSongTime - tempoTimeOffset) > ChartTimeline.TimeEpsilon ||
                 selectedBpm != bpm || settings.MeterNumerator != grid.Meter || settings.MeterDenominator != denominator ||
                 settings.MetronomeAccents != accents || settings.MetronomeVolume != volume ||
                 Math.Abs(separateCountIn - grid.FirstBeat) > 0.00001)
             {
                 Stop();
                 lastChart = chart;
-                origin = chartOrigin;
+                origin = beatOrigin;
                 pitch = songPitch;
                 bpm = selectedBpm;
+                followBpm = followChart;
+                tempoTimeOffset = chartToSongTime;
                 denominator = settings.MeterDenominator;
                 accents = settings.MetronomeAccents;
                 volume = settings.MetronomeVolume;
                 ApplySampleGain(Mathf.Max(1f, volume));
-                grid = new BeatGrid(separateCountIn, bpm, settings.MeterNumerator, denominator);
+                grid = new BeatGrid(separateCountIn, bpm, settings.MeterNumerator, denominator,
+                    followBpm ? chart.TempoChanges : null, tempoTimeOffset);
             }
 
-            double chartTime = (conductor.dspTime - origin) * pitch;
-            bool PlaysAt(double beatTime) =>
-                (settings.MetronomeEnabled && beatTime + ChartTimeline.TimeEpsilon >= chart.FirstPlayableTime &&
-                    (!settings.LowCbpmOnly || chart.IsMetronomeBeatInCbpmRange(beatTime))) ||
-                (tempoCue && chart.IsTempoCueBeat(beatTime, chartTime, previewLead, firstPendingTempo));
+            // Beat placement uses the song clock. Only the chart-based cues use judgement time.
+            double beatToChartTime = (origin - chartOrigin) * pitch;
+            double chartTime = (conductor.dspTime - chartOrigin) * pitch;
+            bool PlaysAt(double chartTimeAtBeat) =>
+                (settings.MetronomeEnabled && chartTimeAtBeat + ChartTimeline.TimeEpsilon >= chart.FirstPlayableTime &&
+                    (!settings.LowCbpmOnly || chart.IsMetronomeBeatInCbpmRange(chartTimeAtBeat))) ||
+                (tempoCue && chart.IsTempoCueBeat(chartTimeAtBeat, chartTime, previewLead, firstPendingTempo));
 
             double safeStart = clock + MinimumLead;
             // Recheck queued clicks after actual hits and let any click already due finish.
             foreach (Voice voice in voices)
             {
-                if (voice.StartsAt > safeStart && !PlaysAt(grid.TimeOf(voice.Step)))
+                if (voice.StartsAt > safeStart && !PlaysAt(grid.TimeOf(voice.Step) + beatToChartTime))
                 {
                     voice.Source.Stop();
                     voice.StartsAt = voice.BusyUntil = 0;
@@ -95,15 +107,16 @@ namespace Metronome
 
             double earliest = (safeStart - origin) * pitch;
             if (!tempoCue)
-                earliest = Math.Max(chart.FirstPlayableTime, earliest);
+                earliest = Math.Max(chart.FirstPlayableTime - beatToChartTime, earliest);
             long step = grid.FirstStepAt(earliest);
             double horizon = (clock + ScheduleAhead - origin) * pitch;
             for (int stepCount = 0; stepCount < 128; stepCount++, step++)
             {
                 double beatTime = grid.TimeOf(step);
-                if (beatTime > horizon || beatTime >= chart.EndTime)
+                double chartTimeAtBeat = beatTime + beatToChartTime;
+                if (beatTime > horizon || chartTimeAtBeat >= chart.EndTime)
                     return;
-                if (PlaysAt(beatTime))
+                if (PlaysAt(chartTimeAtBeat))
                     Schedule(step, origin + beatTime / pitch, clock, conductor);
             }
         }

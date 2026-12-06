@@ -10,19 +10,22 @@ namespace Metronome
         private readonly double[] times;
         private readonly TempoChange[] tempoChanges;
         internal scrFloor[] Floors { get; }
+        internal IReadOnlyList<TempoChange> TempoChanges => tempoChanges;
         internal double InitialBpm { get; }
         internal double FirstPlayableTime => times[1];
         internal double EndTime => times[times.Length - 1];
 
-        private readonly struct TempoChange
+        internal readonly struct TempoChange
         {
             internal readonly double Time;
             internal readonly int Floor;
+            internal readonly double Bpm;
 
-            internal TempoChange(double time, int floor)
+            internal TempoChange(double time, int floor, double bpm)
             {
                 Time = time;
                 Floor = floor;
+                Bpm = bpm;
             }
         }
 
@@ -146,7 +149,7 @@ namespace Metronome
                         if (tileBpm > 0 && !double.IsInfinity(tileBpm))
                         {
                             if (Changed(bpm, tileBpm))
-                                AddChange(changes, times[i], i);
+                                AddChange(changes, times[i], i, tileBpm);
                             bpm = tileBpm;
                         }
                     }
@@ -180,7 +183,7 @@ namespace Metronome
                     if (!(next > 0) || double.IsInfinity(next))
                         continue;
                     if (Changed(bpm, next))
-                        AddChange(changes, Math.Min(at, end), i);
+                        AddChange(changes, Math.Min(at, end), i, next);
                     bpm = next;
                 }
             }
@@ -189,13 +192,13 @@ namespace Metronome
 
         private static bool Changed(double previous, double current) => Math.Abs(previous - current) > 0.0001;
 
-        private static void AddChange(List<TempoChange> changes, double time, int floor)
+        private static void AddChange(List<TempoChange> changes, double time, int floor, double bpm)
         {
             int last = changes.Count - 1;
             if (last < 0 || time - changes[last].Time > TimeEpsilon)
-                changes.Add(new TempoChange(time, floor));
+                changes.Add(new TempoChange(time, floor, bpm));
             else
-                changes[last] = new TempoChange(changes[last].Time, floor);
+                changes[last] = new TempoChange(changes[last].Time, floor, bpm);
         }
 
         private static int UpperBound(double[] points, double time)
