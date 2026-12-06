@@ -11,6 +11,9 @@ Added a metronome and rhythm-enhancement optimizations to A Dance of Fire and Ic
 - **节拍器**可设置 BPM、拍号和手动偏移。BPM 留空时使用谱面初始 BPM，音量最高可调到 400%。
 - **bpm跟随?** 节拍器bpm适应基础bpm与倍频器。
 
+## 注意事项
+节拍器偏移值需手动调整为所游玩谱面的偏移。
+
 
 ## 安装
 
