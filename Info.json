@@ -1,7 +1,7 @@
 {
   "Id": "Metronome",
   "DisplayName": "投射咒法",
-  "Version": "0.1.1",
+  "Version": "0.1.2",
   "AssemblyName": "Metronome.dll",
   "EntryMethod": "Metronome.MetronomeMod.Load"
 }

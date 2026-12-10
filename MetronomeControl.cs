@@ -321,7 +321,7 @@ namespace Metronome
             bpmField.interactable = !Settings.MetronomeFollowBpm;
             bpmPlaceholder.text = Settings.MetronomeFollowBpm ? Label("谱面", "Chart") : Label("默认", "Default");
             SetBpmText();
-            offsetLabel.text = Label("偏移值 (ms)", "Offset (ms)");
+            offsetLabel.text = Label("延迟 (ms)", "Manual offset (ms)");
             accentLabel.text = Label("启用强拍提示", "Enable beat accents");
             float left = Mathf.Ceil(Mathf.Max(meterLabel.preferredWidth, bpmLabel.preferredWidth, offsetLabel.preferredWidth));
             float meterWidth = Mathf.Ceil(numerator.GetPreferredValues("32").x) + 15;

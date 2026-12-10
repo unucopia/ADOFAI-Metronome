@@ -14,7 +14,6 @@ namespace Metronome
     {
         private readonly int groupBeats;
         private readonly TempoSection[] sections;
-        internal double FirstBeat { get; }
         internal int Meter { get; }
 
         private readonly struct TempoSection
@@ -32,9 +31,8 @@ namespace Metronome
         }
 
         internal BeatGrid(double firstBeat, double bpm, int meter, int noteValue,
-            IReadOnlyList<ChartTimeline.TempoChange> changes, double chartToSongTime)
+            IReadOnlyList<ChartTimeline.TempoChange> changes)
         {
-            FirstBeat = firstBeat;
             Meter = meter;
             // Compound meters use groups of three. Other meters split into two groups if they have a secondary accent.
             groupBeats = meter < 4 ? meter : meter % 3 == 0 ? 3 : (meter + 1) / 2;
@@ -45,7 +43,7 @@ namespace Metronome
             {
                 foreach (ChartTimeline.TempoChange change in changes)
                 {
-                    double time = change.Time + chartToSongTime;
+                    double time = change.Time;
                     double stepDuration = secondsPerStepAtOneBpm / change.Bpm;
                     if (time <= firstBeat)
                     {
